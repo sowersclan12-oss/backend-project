@@ -1,0 +1,17 @@
+branching-notes; unit-1-branching:
+
+git remote -v
+git ls-remote --heads origin
+origin	https://github.com/sowersclan12-oss/backend-project.git (fetch)
+origin	https://github.com/sowersclan12-oss/backend-project.git (push)
+b6baa3d8296ad7b3db358c85f172478423014c34	refs/heads/main
+
+git switch -c unit-1-branching
+git branch --show-current
+
+We created a feature branch, a separate line of work for unit 1.
+The original (main)branch stays unchanged and can remain runnable.
+The branch starts with the same history as main, but future commits made while on it belong to this branch.
+Later we will merge the work back into main.
+
+• In case there is a big problem, we can leave the branch and return to main.
