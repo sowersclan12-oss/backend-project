@@ -1,6 +1,6 @@
 from flask import Flask
 from wellbeing_tracker.extensions import db, migrate
-from wellbeing_tracker.blueprints import profile_bp
+from wellbeing_tracker.blueprints import profile_bp, tasks_bp
 from wellbeing_tracker.config import config
 
 def create_app(config_name):
@@ -9,4 +9,5 @@ def create_app(config_name):
     db.init_app(app)
     migrate.init_app(app, db)
     app.register_blueprint(profile_bp)
+    app.register_blueprint(tasks_bp)
     return app
