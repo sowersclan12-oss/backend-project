@@ -2,6 +2,7 @@ from flask import Flask
 from wellbeing_tracker.extensions import db, migrate
 from wellbeing_tracker.blueprints import profile_bp, tasks_bp
 from wellbeing_tracker.config import config
+from wellbeing_tracker.models import User
 
 def create_app(config_name):
     app = Flask(__name__)
