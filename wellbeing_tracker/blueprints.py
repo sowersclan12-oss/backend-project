@@ -1,7 +1,9 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from wellbeing_tracker.models import User
 from wellbeing_tracker.extensions import db
 from werkzeug.security import generate_password_hash
+from datetime import datetime, timedelta, timezone
+import jwt
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/profile")
 tasks_bp = Blueprint("health", __name__, url_prefix="/health")
@@ -24,8 +26,8 @@ def user_account():
         or "password" not in data
         or not isinstance(data.get("username"), str)
         or not isinstance(data.get("password"), str)
-        or not 1 <= len(data.get("username")) <= 150
-        or not 8 <= len(data.get("password")) <= 128
+        or not 1 <= len(data.get("username")) <= 150 # type: ignore
+        or not 8 <= len(data.get("password")) <= 128 # type: ignore
     ):
         return jsonify({
             "error": {
@@ -42,8 +44,8 @@ def user_account():
         }), 409
     password_hash = generate_password_hash(data["password"])
     user = User(
-        username=data["username"],
-        password_hash=password_hash,
+        username=data["username"], # type: ignore
+        password_hash=password_hash, # type: ignore
     )
     db.session.add(user)
     db.session.commit()
@@ -53,3 +55,35 @@ def user_account():
         "username": user.username,
         "created_at": user.created_at.isoformat()
     }), 201
+
+@user_account_bp.post("/login")
+def login():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username")
+    password = data.get("password")
+
+    user = User.query.filter_by(username=username).first()
+
+    if user is None or not user.check_password(password):
+        return jsonify({
+            "error": {
+                "code": "invalid_credentials",
+                "message": "Invalid username or password.",
+            }
+        }), 401
+
+    expires_at = datetime.now(timezone.utc) + timedelta(
+        seconds=current_app.config["JWT_TOKEN_LIFETIME_SECONDS"]
+    )
+
+    token = jwt.encode(
+        {
+            "sub": str(user.id),
+            "role": user.role,
+            "exp": expires_at,
+        },
+        current_app.config["JWT_SECRET"],
+        algorithm="HS256",
+    )
+
+    return jsonify({"token": token}), 200

@@ -4,6 +4,7 @@ load_dotenv()
 
 class BaseConfig:
     JWT_SECRET = os.environ["JWT_SECRET"]
+    JWT_TOKEN_LIFETIME_SECONDS = 3600
 
 class DevelopmentConfig(BaseConfig):
     SQLALCHEMY_DATABASE_URI = os.environ.get(
