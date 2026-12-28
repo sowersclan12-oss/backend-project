@@ -1,4 +1,4 @@
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, request, g
 from wellbeing_tracker.models import User
 from wellbeing_tracker.extensions import db
 from werkzeug.security import generate_password_hash
@@ -14,7 +14,56 @@ user_account_bp = Blueprint("user_account", __name__, url_prefix="/user_account"
 @profile_bp.get("")
 @token_required
 def profile():
-    return "ok"
+    current_user_id = g.current_user_id
+    user = User.query.get(current_user_id)
+    if user is None:
+        return jsonify({"error": "profile not found"}), 404
+    return jsonify({
+        "id": user.id,
+        "username": user.username,
+        "created_at": user.created_at.isoformat()
+    }), 200
+
+@profile_bp.patch("")
+@token_required
+def update_profile():
+    current_user_id = g.current_user_id
+    user = User.query.get(current_user_id)
+    if user is None:
+        return jsonify({"error": "profile not found"}), 404
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "invalid request"}), 400
+    allowed_fields = {"username"}
+    submitted_fields = set(data)
+    if (
+        submitted_fields != allowed_fields
+        or not isinstance(data["username"], str)
+        or not 1 <= len(data["username"]) <= 150
+    ):
+        return jsonify({"error": "invalid request"}), 400
+    existing_user = User.query.filter(
+        User.username == data["username"],
+        User.id != current_user_id,
+    ).first()
+
+    if existing_user is not None:
+        return jsonify({
+            "error": {
+                "code": "username_unavailable",
+                "message": "That username cannot be used.",
+            }
+        }), 409
+    user.username = data["username"]
+    db.session.add(user)
+    db.session.commit()
+    db.session.refresh(user)
+    return jsonify({
+            "id": user.id,
+            "username": user.username,
+            "created_at": user.created_at.isoformat()
+    }), 200
+
 
 @tasks_bp.get("")
 def health():
