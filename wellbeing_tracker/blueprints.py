@@ -4,12 +4,15 @@ from wellbeing_tracker.extensions import db
 from werkzeug.security import generate_password_hash
 from datetime import datetime, timedelta, timezone
 import jwt
+from wellbeing_tracker.auth import token_required
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/profile")
 tasks_bp = Blueprint("health", __name__, url_prefix="/health")
 user_account_bp = Blueprint("user_account", __name__, url_prefix="/user_account")
 
+
 @profile_bp.get("")
+@token_required
 def profile():
     return "ok"
 

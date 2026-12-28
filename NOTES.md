@@ -42,4 +42,6 @@ flask run
 * Correct password result: True
 * Incorrect password result: False
 
+- Login and JWT issuance:
+
 ## Evidence
