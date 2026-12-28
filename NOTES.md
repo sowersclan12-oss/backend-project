@@ -44,4 +44,46 @@ flask run
 
 - Login and JWT issuance:
 
+- Protecting routes with decorators:
+
+- Added wellbeing_tracker/auth.py with a reusable token_required decorator.
+- The decorator:
+  - Reads the Authorization header.
+  - Requires the Bearer <token> format.
+  - Rejects missing or malformed headers with HTTP 401.
+  - Decodes JWTs using the configured JWT_SECRET.
+  - Requires algorithms=["HS256"].
+  - Rejects tampered or invalid tokens with HTTP 401.
+  - Rejects expired tokens with HTTP 401.
+  - Converts payload["sub"] to an integer.
+  - Stores the authenticated identity in g.current_user_id.
+  - Calls protected route logic only after validation succeeds.
+- Protected /profile by applying @token_required.
+- Left registration and login unprotected so users can obtain tokens.
+- Confirmed the authentication blueprint is registered through create_app.
+- Confirmed routes with flask routes.
+- Confirmed database path:
+  sqlite:////Users/sower/Documents/backend-project/instance/development.db
+
+Evidence:
+- GET /profile without a token → 401
+- GET /profile with one changed token character → 401
+- GET /profile with a fresh valid token → 200 and "ok"
+- flask routes showed:
+  user_account.login  POST  /user_account/login
+  user_account.user_account  POST  /user_account
+- Commit:
+  10920ad Protect profile route with JWT decorator
+- Branch:
+  unit-2-user-model
+- Working tree:
+  clean
+
+Environment:
+- macOS
+- Flask app discovery for the current terminal:
+  export FLASK_APP='wellbeing_tracker:create_app("development")'
+- After opening a new terminal, run that export again before using flask run or flask shell.
+
+
 ## Evidence
