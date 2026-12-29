@@ -1,0 +1,59 @@
+AUTHENTICATION EVIDENCE
+=======================
+
+Project: Wellbeing Tracker backend
+Branch: unit-2-user-model
+Date: 2026-12-29
+
+1. ACTIVE DATABASE
+------------------
+Command:
+print(db.engine.url)
+
+Output:
+sqlite:////Users/sower/Documents/backend-project/instance/development.db
+
+Database file inspected:
+instance/development.db
+
+
+2. PASSWORD STORAGE INSPECTION
+------------------------------
+User inspected:
+kevin_test_001
+
+Field inspected:
+password_hash
+
+Stored value:
+[redacted; scrypt hash inspected]
+
+Stored hash format/prefix:
+scrypt
+
+Stored hash length:
+162 characters
+
+Conclusion:
+The database stores a one-way scrypt password hash, not the plaintext password.
+
+
+3. INCORRECT-PASSWORD VERIFICATION
+----------------------------------
+Command:
+curl -i -X POST http://127.0.0.1:5000/user_account/login \
+  -H 'Content-Type: application/json' \
+  --data '{"username":"kevin_test_001","password":"[redacted-test-password]"}'
+
+Response:
+HTTP/1.1 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.13.18
+Date: Tue, 29 Dec 2026 03:15:04 GMT
+Content-Type: application/json
+Content-Length: 83
+Connection: close
+
+{"error":{"code":"invalid_credentials","message":"Invalid username or password."}}
+
+Conclusion:
+The application rejects an incorrect password and does not issue a token.
