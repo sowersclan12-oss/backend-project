@@ -64,6 +64,17 @@ def update_profile():
             "created_at": user.created_at.isoformat()
     }), 200
 
+@profile_bp.get("/admin_status")
+@token_required
+def admin_status():
+    current_user_id = g.current_user_id
+    user = User.query.get(current_user_id)
+    if user is None:
+        return jsonify({"error": "user not found"}), 404
+
+    if user.role != "admin":
+        return jsonify({"error": "admin access required"}), 403
+    return jsonify({"status": "ok"}), 200
 
 @tasks_bp.get("")
 def health():
