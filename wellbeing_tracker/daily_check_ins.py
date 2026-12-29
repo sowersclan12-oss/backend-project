@@ -87,3 +87,23 @@ def list_check_ins():
         })
 
     return jsonify(results), 200
+
+@check_ins_bp.get("/<int:check_in_id>")
+@token_required
+def get_check_in(check_in_id):
+    check_in = DailyCheckIn.query.get(check_in_id)
+    if check_in is None:
+        return jsonify({
+            "error": {
+                "code": "check_in_not_found",
+                "message": "check_in data not found."
+            }
+        }), 404
+    return jsonify({
+        "id": check_in.id,
+        "check_in_date": check_in.check_in_date.isoformat(),
+        "happenings": check_in.happenings,
+        "emotions": check_in.emotions,
+        "created_at": check_in.created_at.isoformat(),
+        "user_id": check_in.user_id,
+    }), 200
