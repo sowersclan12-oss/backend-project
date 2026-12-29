@@ -19,6 +19,7 @@ class User(db.Model):
         return check_password_hash(self.password_hash, candidate_password)
     role = db.Column(db.String(50), nullable=False, default="user")
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=current_utc_time)
+    daily_check_ins = db.relationship("DailyCheckIn", back_populates="user")
 
 class DailyCheckIn(db.Model):
     __tablename__ = "daily_check_ins"
@@ -32,3 +33,5 @@ class DailyCheckIn(db.Model):
     emotions = db.Column(db.String(250), nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=current_utc_time)
+    user = db.relationship("User", back_populates="daily_check_ins")
+    
