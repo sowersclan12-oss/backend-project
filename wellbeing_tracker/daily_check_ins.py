@@ -107,3 +107,109 @@ def get_check_in(check_in_id):
         "created_at": check_in.created_at.isoformat(),
         "user_id": check_in.user_id,
     }), 200
+
+@check_ins_bp.patch("/<int:check_in_id>")
+@token_required
+def update_check_in(check_in_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": {
+                "code": "invalid_check_in",
+                "message": "check_in data is invalid."
+            }
+        }), 400
+    if not data:
+        return jsonify({
+            "error": {
+                "code": "invalid_check_in",
+                "message": "check_in data is missing."
+            }
+        }), 400
+    editable_fields = {"check_in_date", "happenings", "emotions"}
+    unknown_fields = set(data) - editable_fields
+    if unknown_fields:
+        return jsonify({
+            "error": {
+                "code": "invalid_field",
+                "message": "invalid check_in field."
+            }
+        }), 400
+    check_in = DailyCheckIn.query.get(check_in_id)
+    if check_in is None:
+        return jsonify({
+            "error": {
+                "code": "check_in_not_found",
+                "message": "check_in data not found."
+            }
+        }), 404
+    if "check_in_date" in data:
+        try:
+            check_in_date = datetime.strptime(
+                data["check_in_date"], "%Y-%m-%d"
+            ).date()
+        except (TypeError, ValueError):
+            return jsonify({
+                "error": {
+                    "code": "invalid_check_in",
+                    "message": "check_in data is invalid."
+                }
+            }), 400
+    if "happenings" in data:
+        if (
+            not isinstance(data["happenings"], str)
+            or not 1 <= len(data["happenings"]) <= 200
+        ):
+            return jsonify({
+                "error": {
+                    "code": "invalid_happenings",
+                    "message": "happenings data is invalid."
+                }
+            }), 400
+    if (
+        "emotions" in data
+        and data["emotions"] is not None
+        and (
+            not isinstance(data["emotions"], str)
+            or not 1 <= len(data["emotions"]) <= 250
+        )
+    ):
+        return jsonify({
+            "error": {
+                "code": "invalid_emotions",
+                "message": "emotions data is invalid."
+            }
+        }), 400
+    if "check_in_date" in data:
+        check_in.check_in_date = check_in_date
+
+    if "happenings" in data:
+        check_in.happenings = data["happenings"]
+
+    if "emotions" in data:
+        check_in.emotions = data["emotions"]
+    db.session.commit()
+    return jsonify({
+            "id": check_in.id,
+            "check_in_date": check_in.check_in_date.isoformat(),
+            "happenings": check_in.happenings,
+            "emotions": check_in.emotions,
+            "created_at": check_in.created_at.isoformat(),
+            "user_id": check_in.user_id,
+        }), 200
+
+@check_ins_bp.delete("/<int:check_in_id>")
+@token_required
+def delete_check_in(check_in_id):
+    check_in = DailyCheckIn.query.get(check_in_id)
+    if check_in is None:
+        return jsonify({
+            "error": {
+                "code": "check_in_not_found",
+                "message": "check_in data not found."
+            }
+        }), 404
+    db.session.delete(check_in)
+    db.session.commit()
+    return "", 204
+    
