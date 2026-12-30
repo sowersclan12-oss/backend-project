@@ -212,4 +212,3 @@ def delete_check_in(check_in_id):
     db.session.delete(check_in)
     db.session.commit()
     return "", 204
-    
