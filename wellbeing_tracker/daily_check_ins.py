@@ -3,6 +3,7 @@ from wellbeing_tracker.models import DailyCheckIn
 from wellbeing_tracker.extensions import db
 from wellbeing_tracker.auth import token_required
 from datetime import datetime
+from sqlalchemy import select
 
 check_ins_bp = Blueprint("check_ins", __name__, url_prefix="/check_ins")
 
@@ -73,10 +74,41 @@ def create_check_in():
 @check_ins_bp.get("")
 @token_required
 def list_check_ins():
-    check_ins = DailyCheckIn.query.filter_by(user_id=g.current_user_id).all()
+    page = request.args.get("page", default=1)
+    per_page = request.args.get("per_page", default=10)
+    try:
+        page = int(page)
+        per_page = int(per_page)
+    except (TypeError, ValueError):
+        return jsonify({
+            "error": {
+                "code": "invalid_pagination",
+                "message": "The request is malformed or fails validation."
+            }
+        }), 400
+    if page < 1 or per_page < 1 or per_page > 50:
+        return jsonify({
+            "error": {
+                "code": "invalid_pagination",
+                "message": "Page and per_page minimum is 1, per_page maximum is 50."
+            }
+        }), 400
+
+    check_ins = (
+        select(DailyCheckIn)
+        .filter_by(user_id=g.current_user_id)
+        .order_by(DailyCheckIn.id.asc())
+    )
+    pagination = db.paginate(
+        check_ins,
+        page=page,
+        per_page=per_page,
+        error_out=False,
+    )
+
     results = []
 
-    for check_in in check_ins:
+    for check_in in pagination.items:
         results.append({
             "id": check_in.id,
             "check_in_date": check_in.check_in_date.isoformat(),
@@ -85,8 +117,16 @@ def list_check_ins():
             "created_at": check_in.created_at.isoformat(),
             "user_id": check_in.user_id,
         })
+    response_data = {
+        "items": results,
+        "page": pagination.page,
+        "per_page": pagination.per_page,
+        "total": pagination.total,
+        "pages": pagination.pages,
+    }
 
-    return jsonify(results), 200
+    return jsonify(response_data), 200
+
 
 @check_ins_bp.get("/<int:check_in_id>")
 @token_required
