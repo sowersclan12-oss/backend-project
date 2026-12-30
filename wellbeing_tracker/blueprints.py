@@ -17,7 +17,12 @@ def profile():
     current_user_id = g.current_user_id
     user = User.query.get(current_user_id)
     if user is None:
-        return jsonify({"error": "profile not found"}), 404
+        return jsonify({
+            "error": {
+                "code": "not_found",
+                "message": "Profile not found."
+            }
+        }), 404
     return jsonify({
         "id": user.id,
         "username": user.username,
@@ -30,10 +35,20 @@ def update_profile():
     current_user_id = g.current_user_id
     user = User.query.get(current_user_id)
     if user is None:
-        return jsonify({"error": "profile not found"}), 404
+        return jsonify({
+            "error": {
+                "code": "not_found",
+                "message": "Profile not found."
+            }
+        }), 404
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
-        return jsonify({"error": "invalid request"}), 400
+        return jsonify({
+            "error": {
+                "code": "bad_request",
+                "message": "Invalid request."
+            }
+        }), 400
     allowed_fields = {"username"}
     submitted_fields = set(data)
     if (
@@ -41,7 +56,12 @@ def update_profile():
         or not isinstance(data["username"], str)
         or not 1 <= len(data["username"]) <= 150
     ):
-        return jsonify({"error": "invalid request"}), 400
+        return jsonify({
+            "error": {
+                "code": "bad_request",
+                "message": "Invalid request."
+            }
+        }), 400
     existing_user = User.query.filter(
         User.username == data["username"],
         User.id != current_user_id,
@@ -70,10 +90,20 @@ def admin_status():
     current_user_id = g.current_user_id
     user = User.query.get(current_user_id)
     if user is None:
-        return jsonify({"error": "user not found"}), 404
+        return jsonify({
+            "error": {
+                "code": "not_found",
+                "message": "User not found."
+            }
+        }), 404
 
     if user.role != "admin":
-        return jsonify({"error": "admin access required"}), 403
+        return jsonify({
+            "error": {
+                "code": "forbidden",
+                "message": "Admin access required."
+            }
+        }), 403
     return jsonify({"status": "ok"}), 200
 
 @tasks_bp.get("")

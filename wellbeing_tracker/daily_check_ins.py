@@ -99,6 +99,13 @@ def get_check_in(check_in_id):
                 "message": "check_in data not found."
             }
         }), 404
+    if check_in.user_id != g.current_user_id:
+        return jsonify({
+            "error": {
+                "code": "check_in_not_found",
+                "message": "check_in data not found."
+            }
+        }), 404
     return jsonify({
         "id": check_in.id,
         "check_in_date": check_in.check_in_date.isoformat(),
@@ -137,6 +144,13 @@ def update_check_in(check_in_id):
         }), 400
     check_in = DailyCheckIn.query.get(check_in_id)
     if check_in is None:
+        return jsonify({
+            "error": {
+                "code": "check_in_not_found",
+                "message": "check_in data not found."
+            }
+        }), 404
+    if check_in.user_id != g.current_user_id:
         return jsonify({
             "error": {
                 "code": "check_in_not_found",
@@ -203,6 +217,13 @@ def update_check_in(check_in_id):
 def delete_check_in(check_in_id):
     check_in = DailyCheckIn.query.get(check_in_id)
     if check_in is None:
+        return jsonify({
+            "error": {
+                "code": "check_in_not_found",
+                "message": "check_in data not found."
+            }
+        }), 404
+    if check_in.user_id != g.current_user_id:
         return jsonify({
             "error": {
                 "code": "check_in_not_found",
