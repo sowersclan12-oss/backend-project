@@ -70,3 +70,4 @@ def create_app(config_name):
         }), 500
 
     return app
+app = create_app("development")
